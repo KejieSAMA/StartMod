@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模组分析优化器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            height: fit-content;
+        }
+
+        .control-panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: auto;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-height: 500px;
+        }
+
+        .results-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .left-panel, .right-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .tab-container {
+            margin-bottom: 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            border-bottom: 2px solid #e1e5e9;
+            margin-bottom: 15px;
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .combination-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .combination-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .combination-item.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .combination-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .combination-score {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .combination-rank {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .combination-modules {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .results-panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .module-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .module-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .module-attributes {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .attribute-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .attribute-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #e1e5e9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .set-level {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .level-6 { background: #dc3545; }
+        .level-5 { background: #fd7e14; }
+        .level-4 { background: #ffc107; }
+        .level-3 { background: #28a745; }
+        .level-2 { background: #17a2b8; }
+        .level-1 { background: #6c757d; }
+
+        .score-display {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .score-display h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .score-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .bonus-info {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .bonus-item {
+            text-align: center;
+        }
+
+        .bonus-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .bonus-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #f5c6cb;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #c3e6cb;
+            margin-bottom: 20px;
+        }
+
+        .file-upload {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: border-color 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #764ba2;
+        }
+
+        .file-upload input[type="file"] {
+            display: none;
+        }
+
+        .file-upload label {
+            cursor: pointer;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .file-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .results-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .tab-buttons {
+                flex-direction: column;
+            }
+            
+            .tab-button {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎮 模组分析优化器</h1>
+            <p>智能分析游戏模组数据，找到最优的模组组合</p>
+        </div>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <h2>⚙️ 控制面板</h2>
+                
+                <div class="form-group">
+                    <label>📁 数据文件</label>
+                    <div class="file-upload">
+                        <input type="file" id="dataFile" accept=".dat,.json">
+                        <label for="dataFile">点击选择 SyncContainerData 文件</label>
+                        <div class="file-info">支持 .dat 和 .json 格式</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>🎯 模组筛选阈值</label>
+                    <input type="number" id="threshold" value="12" min="0" max="50">
+                    <small>只保留总加成值≥该值的模组</small>
+                </div>
+
+                <div class="form-group">
+                    <label>📊 组合筛选阈值</label>
+                    <input type="number" id="minSum" value="55" min="0" max="100">
+                    <small>只保留属性总和≥该值的组合</small>
+                </div>
+
+                <div class="form-group">
+                    <label>🎭 模组类型</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="typeAttack" value="attack">
+                            <label for="typeAttack">攻击模组</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="typeSupport" value="support" checked>
+                            <label for="typeSupport">辅助模组</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="typeDefense" value="defense">
+                            <label for="typeDefense">守护模组</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>⭐ 模组品质</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="quality01" value="01">
+                            <label for="quality01">普通</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="quality02" value="02" checked>
+                            <label for="quality02">高性能</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="quality03" value="03" checked>
+                            <label for="quality03">卓越</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>🚫 排除属性</label>
+                    <textarea id="excludeAttributes" rows="3" placeholder="输入要排除的属性，用逗号分隔"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>⭐ 优先属性</label>
+                    <textarea id="priorityAttributes" rows="3" placeholder="智力加持,幸运专注,特攻治疗加持,专精治疗加持,攻速专注">智力加持,幸运专注,特攻治疗加持,专精治疗加持,攻速专注</textarea>
+                </div>
+
+                <button class="btn" id="analyzeBtn" onclick="analyzeData()">
+                    🔍 开始分析
+                </button>
+            </div>
+
+            <div class="results-panel">
+                <h2>📊 分析结果</h2>
+                <div id="resultsContent">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>请选择数据文件并点击"开始分析"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = null;
+
+        // 文件选择处理
+        document.getElementById('dataFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                currentFile = file;
+                document.querySelector('.file-info').textContent = `已选择: ${file.name}`;
+            }
+        });
+
+        // 分析数据
+        async function analyzeData() {
+            if (!currentFile) {
+                showError('请先选择数据文件');
+                return;
+            }
+
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = '🔄 分析中...';
+
+            try {
+                // 获取参数
+                const params = getParameters();
+                
+                // 显示加载状态
+                showLoading();
+
+                // 创建 FormData 对象
+                const formData = new FormData();
+                formData.append('dataFile', currentFile);
+                formData.append('threshold', params.threshold);
+                formData.append('minSum', params.minSum);
+                // 确保发送正确的数据类型
+                formData.append('types', params.types.join(','));
+                formData.append('qualities', params.qualities.join(','));
+                formData.append('excludeAttributes', params.excludeAttributes.join(','));
+                formData.append('priorityAttributes', params.priorityAttributes.join(','));
+
+                // 发送请求到后端 API
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    console.log('[DEBUG] 分析成功，结果:', result);
+                    console.log('[DEBUG] topCombinations:', result.topCombinations);
+                    displayResults(result.result, result.topCombinations || []);
+                } else {
+                    showError(result.error || '分析失败');
+                }
+
+            } catch (error) {
+                showError('分析过程中出现错误: ' + error.message);
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = '🔍 开始分析';
+            }
+        }
+
+        // 获取参数
+        function getParameters() {
+            const threshold = parseInt(document.getElementById('threshold').value);
+            const minSum = parseInt(document.getElementById('minSum').value);
+            
+            const types = [];
+            if (document.getElementById('typeAttack').checked) types.push('attack');
+            if (document.getElementById('typeSupport').checked) types.push('support');
+            if (document.getElementById('typeDefense').checked) types.push('defense');
+            
+            const qualities = [];
+            if (document.getElementById('quality01').checked) qualities.push('01');
+            if (document.getElementById('quality02').checked) qualities.push('02');
+            if (document.getElementById('quality03').checked) qualities.push('03');
+            
+            const excludeAttributes = document.getElementById('excludeAttributes').value
+                .split(',').map(s => s.trim()).filter(s => s.length > 0);
+            
+            const priorityAttributes = document.getElementById('priorityAttributes').value
+                .split(',').map(s => s.trim()).filter(s => s.length > 0);
+
+            return {
+                threshold,
+                minSum,
+                types,
+                qualities,
+                excludeAttributes,
+                priorityAttributes
+            };
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            const content = document.getElementById('resultsContent');
+            content.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>正在分析模组数据，请稍候...</p>
+                </div>
+            `;
+        }
+
+        // 显示错误信息
+        function showError(message) {
+            const content = document.getElementById('resultsContent');
+            content.innerHTML = `
+                <div class="error">
+                    <strong>❌ 错误</strong><br>
+                    ${message}
+                </div>
+            `;
+        }
+
+        // 显示成功信息
+        function showSuccess(message) {
+            const content = document.getElementById('resultsContent');
+            content.innerHTML = `
+                <div class="success">
+                    <strong>✅ 成功</strong><br>
+                    ${message}
+                </div>
+            `;
+        }
+
+
+
+        // 显示结果
+        function displayResults(result, topCombinations = []) {
+            const content = document.getElementById('resultsContent');
+            
+            content.innerHTML = `
+                <div class="results-content">
+                    <div class="left-panel">
+                        <div class="score-display">
+                            <h3>🏆 最优模组组合</h3>
+                            <div class="score-value">${result.score}</div>
+                            <p>总得分</p>
+                            <div class="bonus-info">
+                                <div class="bonus-item">
+                                    <div class="bonus-value">${result.baseScore}</div>
+                                    <div class="bonus-label">基础得分</div>
+                                </div>
+                                <div class="bonus-item">
+                                    <div class="bonus-value">+${result.priorityBonus}</div>
+                                    <div class="bonus-label">优先属性奖励</div>
+                                </div>
+                                <div class="bonus-item">
+                                    <div class="bonus-value">${result.totalAttributeSum}</div>
+                                    <div class="bonus-label">属性总值</div>
+                                </div>
+                            </div>
+                        </div>
+
+                                                 <div class="result-section">
+                             <h3>📦 选择的模组</h3>
+                             ${result.modules.map((module, index) => `
+                                 <div class="module-item">
+                                     <div class="module-name">🔧 ${module.configName} [${module.key}]</div>
+                                     <div class="module-attributes">
+                                         属性: ${module.attributes.join(' , ')}<br>
+                                         总加成: +${module.totalBonus} 点
+                                     </div>
+                                 </div>
+                             `).join('')}
+                         </div>
+
+                        <div class="result-section">
+                            <h3>📈 属性总和</h3>
+                            <div class="attribute-list">
+                                ${Object.entries(result.attributeSum).map(([attr, value]) => `
+                                    <div class="attribute-item">
+                                        <span>${attr}</span>
+                                        <span>+${value}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div style="text-align: center; margin-top: 15px; font-weight: bold; color: #667eea;">
+                                总计: +${result.totalAttributeSum} 点
+                            </div>
+                        </div>
+
+                        <div class="result-section">
+                            <h3>🎯 套装等级</h3>
+                            <div class="attribute-list">
+                                ${Object.entries(result.setLevels).map(([attr, data]) => {
+                                    if (data.level > 0) {
+                                        return `
+                                            <div class="attribute-item">
+                                                <span>${attr}</span>
+                                                <span>
+                                                    <span class="set-level level-${data.level}">${data.level}级套装</span>
+                                                    (+${data.total}/${data.threshold})
+                                                </span>
+                                            </div>
+                                        `;
+                                    }
+                                    return '';
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="right-panel">
+                        <div class="tab-container">
+                            <div class="tab-buttons">
+                                <button class="tab-button active" onclick="switchTab('combinations')">🏆 前十组合</button>
+                                <button class="tab-button" onclick="switchTab('details')">📊 详细信息</button>
+                            </div>
+                            
+                                                         <div id="combinations-tab" class="tab-content active">
+                                 <h3>🏆 前十推荐组合</h3>
+                                 ${topCombinations && topCombinations.length > 0 ? 
+                                     topCombinations.map(combo => `
+                                         <div class="combination-item" onclick="selectCombination(${combo.rank - 1})">
+                                             <div class="combination-header">
+                                                 <div class="combination-score">${combo.score}</div>
+                                                 <div class="combination-rank">#${combo.rank}</div>
+                                             </div>
+                                             <div class="combination-modules">
+                                                 属性总值: +${combo.totalAttributeSum} | 
+                                                 模组: ${combo.modules.map(m => `${m.configName}[${m.key}]`).join(', ')}
+                                             </div>
+                                         </div>
+                                     `).join('') :
+                                     `<div style="text-align: center; color: #666; padding: 20px;">
+                                         <p>暂无推荐组合</p>
+                                         <small>可能原因：模组数量不足、筛选条件过于严格</small>
+                                     </div>`
+                                 }
+                             </div>
+                            
+                            <div id="details-tab" class="tab-content">
+                                <h3>📊 组合详细信息</h3>
+                                <div id="selected-combination-details">
+                                    <p style="text-align: center; color: #666;">请从左侧选择一个组合查看详细信息</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // 存储组合数据供后续使用
+            window.topCombinations = topCombinations;
+        }
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 移除所有活动状态
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // 激活选中的标签页
+            document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+                 // 选择组合
+         function selectCombination(index) {
+             // 移除所有选中状态
+             document.querySelectorAll('.combination-item').forEach(item => item.classList.remove('selected'));
+             
+             // 添加选中状态
+             event.target.closest('.combination-item').classList.add('selected');
+             
+             // 显示详细信息
+             const combo = window.topCombinations[index];
+             const detailsContainer = document.getElementById('selected-combination-details');
+             
+             // 计算该组合的属性总和和套装等级
+             const attributeSum = {};
+             combo.modules.forEach(module => {
+                 module.attributes.forEach(attr => {
+                     const [attrName, value] = attr.split('+');
+                     const numValue = parseInt(value);
+                     attributeSum[attrName] = (attributeSum[attrName] || 0) + numValue;
+                 });
+             });
+             
+             // 计算套装等级
+             const setLevels = {};
+             const levels = [1, 4, 8, 12, 16, 20]; // 套装等级阈值
+             
+             for (const [attrName, totalValue] of Object.entries(attributeSum)) {
+                 let level = 0;
+                 // 使用二分查找优化套装等级计算
+                 let left = 0, right = levels.length - 1;
+                 while (left <= right) {
+                     const mid = Math.floor((left + right) / 2);
+                     if (totalValue >= levels[mid]) {
+                         level = mid + 1;
+                         left = mid + 1;
+                     } else {
+                         right = mid - 1;
+                     }
+                 }
+                 setLevels[attrName] = {
+                     total: totalValue,
+                     level: level,
+                     threshold: levels[level - 1] || 0
+                 };
+             }
+             
+             detailsContainer.innerHTML = `
+                 <div class="result-section">
+                     <h4>🏆 组合 #${combo.rank}</h4>
+                     <div class="score-display" style="margin-bottom: 20px;">
+                         <div class="score-value">${combo.score}</div>
+                         <p>总得分 | 属性总值: +${combo.totalAttributeSum}</p>
+                     </div>
+                     
+                                           <h5>📦 模组详情</h5>
+                      ${combo.modules.map((module, index) => `
+                          <div class="module-item">
+                              <div class="module-name">🔧 ${module.configName} [${module.key}]</div>
+                              <div class="module-attributes">
+                                  属性: ${module.attributes.join(' , ')}<br>
+                                  总加成: +${module.totalBonus} 点
+                              </div>
+                          </div>
+                      `).join('')}
+                     
+                     <h5>📈 属性总和</h5>
+                     <div class="attribute-list">
+                         ${Object.entries(attributeSum).map(([attr, value]) => `
+                             <div class="attribute-item">
+                                 <span>${attr}</span>
+                                 <span>+${value}</span>
+                             </div>
+                         `).join('')}
+                     </div>
+                     <div style="text-align: center; margin-top: 15px; font-weight: bold; color: #667eea;">
+                         总计: +${combo.totalAttributeSum} 点
+                     </div>
+                     
+                     <h5>🎯 套装等级</h5>
+                     <div class="attribute-list">
+                         ${Object.entries(setLevels).map(([attr, data]) => {
+                             if (data.level > 0) {
+                                 return `
+                                     <div class="attribute-item">
+                                         <span>${attr}</span>
+                                         <span>
+                                             <span class="set-level level-${data.level}">${data.level}级套装</span>
+                                             (+${data.total}/${data.threshold})
+                                         </span>
+                                     </div>
+                                 `;
+                             }
+                             return '';
+                         }).join('')}
+                     </div>
+                 </div>
+             `;
+         }
+    </script>
+</body>
+</html>

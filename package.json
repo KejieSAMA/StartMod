@@ -1,0 +1,33 @@
+{
+  "name": "mod-analyzer-optimizer",
+  "version": "1.0.0",
+  "description": "模组分析优化器 - 智能分析游戏模组数据，找到最优的模组组合",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "analyze": "node src/index.js",
+    "cli": "node src/index.js"
+  },
+  "keywords": [
+    "game",
+    "mod",
+    "analyzer",
+    "optimizer",
+    "data-analysis"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1",
+    "protobufjs": "^7.5.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
+
